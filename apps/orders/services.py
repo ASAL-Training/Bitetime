@@ -2,6 +2,7 @@
 Order business rules. Views stay thin and call these functions.
 """
 
+import logging
 from datetime import timedelta
 from typing import NamedTuple
 
@@ -16,6 +17,14 @@ from apps.users.models import User
 
 from .exceptions import InvalidTransition, ItemUnavailable, TableOccupied
 from .models import Order, OrderItem
+
+logger = logging.getLogger("bitetime.orders")
+
+
+def log_event(event, order, user, **data):
+    """Log after the transaction is saved, so an order that was rolled back is never logged."""
+    data = {"order_id": order.pk, "user_id": user.pk, "username": user.get_username(), **data}
+    transaction.on_commit(lambda: logger.info(event, extra={"data": data}))
 
 
 class Transition(NamedTuple):
@@ -77,6 +86,7 @@ def place_order(*, customer, table_number, items, notes=""):
         )
         for line in items
     )
+    log_event("order_placed", order, customer, table_number=table_number, dishes=len(items))
     return order
 
 
@@ -130,4 +140,11 @@ def change_status(*, order_id, new_status, user):
     order.status = new_status
     setattr(order, transition.timestamp_field, now)
     order.save(update_fields=changed)
+    log_event(
+        "order_status_changed",
+        order,
+        user,
+        from_status=str(transition.from_status),
+        to_status=str(new_status),
+    )
     return order

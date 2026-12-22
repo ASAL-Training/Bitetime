@@ -50,6 +50,7 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 
 MIDDLEWARE = [
+    "apps.core.middleware.RequestLogMiddleware",  # first, so it times the whole request
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",  # must be above CommonMiddleware
@@ -205,7 +206,8 @@ SPECTACULAR_SETTINGS = {
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 
 
-# Logging: everything goes to the console (the server or container collects it).
+# Logging: everything goes to the console as JSON, one object per line.
+# "bitetime.requests" = every request, "bitetime.orders" = orders placed and status changes.
 
 LOG_LEVEL = env("LOG_LEVEL", default="INFO")
 
@@ -213,13 +215,16 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {
-        "simple": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"},
+        "json": {"()": "apps.core.log_format.JsonFormatter"},
     },
     "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "simple"},
+        "console": {"class": "logging.StreamHandler", "formatter": "json"},
     },
     "root": {"handlers": ["console"], "level": LOG_LEVEL},
     "loggers": {
         "django": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
+        # Our own request log already has these lines; keep only real errors.
+        "django.request": {"level": "ERROR"},
+        "django.server": {"level": "ERROR"},
     },
 }
