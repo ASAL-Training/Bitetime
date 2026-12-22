@@ -33,6 +33,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "notes",
             "items",
             "total",
+            "estimated_ready_at",
             "queued_at",
             "prep_started_at",
             "ready_at",

@@ -25,6 +25,7 @@ class OrderAdmin(admin.ModelAdmin):
         "customer",
         "table_number",
         "status",
+        "estimated_ready_at",
         "queued_at",
         "prep_started_at",
         "ready_at",

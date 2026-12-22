@@ -31,6 +31,8 @@ class Order(TimeStampedModel):
     prep_started_at = models.DateTimeField(null=True, blank=True)
     ready_at = models.DateTimeField(null=True, blank=True)
     served_at = models.DateTimeField(null=True, blank=True)
+    # Calculated when the chef starts cooking, see estimate_ready_at() in services.py.
+    estimated_ready_at = models.DateTimeField(null=True, blank=True)
     # The dishes in the order. The extra data per dish (quantity, price) lives in OrderItem.
     items = models.ManyToManyField(MenuItem, through="OrderItem", related_name="orders")
 

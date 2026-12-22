@@ -2,9 +2,11 @@
 Order business rules. Views stay thin and call these functions.
 """
 
+from datetime import timedelta
 from typing import NamedTuple
 
 from django.db import IntegrityError, transaction
+from django.db.models import Max
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
@@ -78,6 +80,28 @@ def place_order(*, customer, table_number, items, notes=""):
     return order
 
 
+def kitchen_backlog(now):
+    """
+    Time until the kitchen finishes the orders it is cooking now (IN_PREP).
+
+    Each estimate already includes the orders started before it, so the latest one
+    covers them all; adding them up would count the same minutes twice.
+    QUEUED orders are not counted: they start later, so they don't delay this one.
+    """
+    latest = Order.objects.filter(status=Order.Status.IN_PREP).aggregate(
+        latest=Max("estimated_ready_at")
+    )["latest"]
+    if latest is None or latest < now:  # nothing cooking, or it is already late
+        return timedelta(0)
+    return latest - now
+
+
+def estimate_ready_at(order, now):
+    """now + the longest prep time among the dishes + the kitchen backlog."""
+    longest = order.lines.aggregate(longest=Max("menu_item__estimated_prep_minutes"))["longest"]
+    return now + timedelta(minutes=longest or 0) + kitchen_backlog(now)
+
+
 @transaction.atomic
 def change_status(*, order_id, new_status, user):
     """
@@ -96,7 +120,14 @@ def change_status(*, order_id, new_status, user):
     if order.status != transition.from_status:
         raise InvalidTransition(order.status, new_status)
 
+    now = timezone.now()
+    changed = ["status", transition.timestamp_field, "updated_at"]
+    if new_status == Order.Status.IN_PREP:
+        # Before the status changes, so the order isn't counted in its own backlog.
+        order.estimated_ready_at = estimate_ready_at(order, now)
+        changed.append("estimated_ready_at")
+
     order.status = new_status
-    setattr(order, transition.timestamp_field, timezone.now())
-    order.save(update_fields=["status", transition.timestamp_field, "updated_at"])
+    setattr(order, transition.timestamp_field, now)
+    order.save(update_fields=changed)
     return order
