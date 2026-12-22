@@ -82,10 +82,10 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 
-# Database: read from DATABASE_URL, e.g. sqlite:///db.sqlite3 or postgres://user:pass@host:5432/name
+# Database: PostgreSQL, read from DATABASE_URL, e.g. postgres://user:pass@host:5432/name
 
 DATABASES = {
-    "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
+    "default": env.db("DATABASE_URL"),
 }
 
 

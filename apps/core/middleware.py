@@ -18,6 +18,9 @@ class RequestLogMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path == "/favicon.ico":
+            return self.get_response(request)  # browsers ask for this all the time: just noise
+
         start = time.perf_counter()
         response = self.get_response(request)
         duration_ms = round((time.perf_counter() - start) * 1000, 1)

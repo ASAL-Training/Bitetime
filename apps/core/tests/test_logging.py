@@ -57,6 +57,12 @@ def test_refused_request_without_login_is_a_warning(caplog):
     assert line.data["username"] is None
 
 
+def test_browser_icon_requests_are_not_logged(caplog):
+    caplog.set_level(logging.INFO)
+    assert APIClient().get("/favicon.ico").status_code == 404
+    assert request_lines(caplog) == []
+
+
 def test_server_error_and_missing_user(caplog):
     # No login middleware ran, so the request has no user at all.
     middleware = RequestLogMiddleware(lambda request: HttpResponse(status=500))
