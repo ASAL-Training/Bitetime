@@ -43,6 +43,7 @@ LOCAL_APPS = [
     "apps.core",
     "apps.users",
     "apps.menu",
+    "apps.orders",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -93,6 +94,9 @@ AUTH_USER_MODEL = "users.User"
 
 # How long a login token stays valid. After that the client must log in again.
 TOKEN_TTL = timedelta(hours=env.int("TOKEN_TTL_HOURS", default=24))
+
+# Tables in the restaurant are numbered 1 to TABLE_COUNT.
+TABLE_COUNT = env.int("TABLE_COUNT", default=20)
 
 # Password of the waiter and chef accounts made by `manage.py seed_data` (development only).
 SEED_STAFF_PASSWORD = env("SEED_STAFF_PASSWORD", default="")
