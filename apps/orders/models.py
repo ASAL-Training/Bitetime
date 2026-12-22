@@ -26,6 +26,11 @@ class Order(TimeStampedModel):
     table_number = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PLACED)
     notes = models.CharField(max_length=255, blank=True)
+    # When each step happened. Empty until the order gets there.
+    queued_at = models.DateTimeField(null=True, blank=True)
+    prep_started_at = models.DateTimeField(null=True, blank=True)
+    ready_at = models.DateTimeField(null=True, blank=True)
+    served_at = models.DateTimeField(null=True, blank=True)
     # The dishes in the order. The extra data per dish (quantity, price) lives in OrderItem.
     items = models.ManyToManyField(MenuItem, through="OrderItem", related_name="orders")
 

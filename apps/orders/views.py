@@ -3,11 +3,11 @@ from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.users.permissions import IsCustomer
+from apps.users.permissions import IsCustomer, IsStaff
 
 from .models import Order
 from .serializers import OrderSerializer, PlaceOrderSerializer
-from .services import place_order
+from .services import change_status, place_order
 
 
 def orders_visible_to(user):
@@ -65,3 +65,47 @@ class OrderDetailView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         return orders_visible_to(self.request.user)
+
+
+class ChangeStatusView(generics.GenericAPIView):
+    """Base for the four status endpoints. Which role may do which step is in services.py."""
+
+    serializer_class = OrderSerializer
+    permission_classes = [IsStaff]
+    new_status = None
+
+    @extend_schema(
+        request=None,
+        responses={
+            200: OrderSerializer,
+            409: OpenApiResponse(description="`invalid_transition`"),
+        },
+    )
+    def patch(self, request, pk):
+        change_status(order_id=pk, new_status=self.new_status, user=request.user)
+        order = orders_visible_to(request.user).get(pk=pk)
+        return Response(self.get_serializer(order).data)
+
+
+class QueueOrderView(ChangeStatusView):
+    """Waiter: send a PLACED order to the kitchen. It becomes QUEUED."""
+
+    new_status = Order.Status.QUEUED
+
+
+class StartPrepView(ChangeStatusView):
+    """Chef: start cooking a QUEUED order. It becomes IN_PREP."""
+
+    new_status = Order.Status.IN_PREP
+
+
+class MarkReadyView(ChangeStatusView):
+    """Chef: the food is done. An IN_PREP order becomes READY."""
+
+    new_status = Order.Status.READY
+
+
+class ServeOrderView(ChangeStatusView):
+    """Waiter: bring a READY order to the table. It becomes SERVED and the table is free again."""
+
+    new_status = Order.Status.SERVED

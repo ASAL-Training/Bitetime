@@ -21,7 +21,17 @@ class OrderAdmin(admin.ModelAdmin):
     inlines = [OrderItemInline]
     # Orders are placed and moved through the API, which checks the rules
     # (free table, available dishes, allowed status steps). The admin only shows them.
-    readonly_fields = ["customer", "table_number", "status", "created_at", "updated_at"]
+    readonly_fields = [
+        "customer",
+        "table_number",
+        "status",
+        "queued_at",
+        "prep_started_at",
+        "ready_at",
+        "served_at",
+        "created_at",
+        "updated_at",
+    ]
 
     def has_add_permission(self, request):
         return False
