@@ -5,6 +5,7 @@ dev.py and prod.py import everything from here and only override what differs.
 Values that change per machine or are secret come from the .env file.
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -88,6 +89,9 @@ DATABASES = {
 
 AUTH_USER_MODEL = "users.User"
 
+# How long a login token stays valid. After that the client must log in again.
+TOKEN_TTL = timedelta(hours=env.int("TOKEN_TTL_HOURS", default=24))
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -151,7 +155,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.TokenAuthentication",
+        # DRF's token login, plus an expiry check (TOKEN_TTL below)
+        "apps.users.authentication.ExpiringTokenAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",

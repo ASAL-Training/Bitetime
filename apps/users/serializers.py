@@ -15,14 +15,16 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "username", "email", "password"]
+        fields = ["id", "username", "email", "password", "role"]
+        read_only_fields = ["role"]
 
     def validate_password(self, value):
         validate_password(value)
         return value
 
     def create(self, validated_data):
-        return User.objects.create_user(**validated_data)
+        # Sign-up is for customers only. Waiters and chefs are created by an admin.
+        return User.objects.create_user(**validated_data, role=User.Role.CUSTOMER)
 
 
 class LoginSerializer(serializers.Serializer):
@@ -40,7 +42,8 @@ class LoginSerializer(serializers.Serializer):
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ["id", "username", "email"]
+        fields = ["id", "username", "email", "role"]
+        read_only_fields = ["role"]
 
 
 class ChangePasswordSerializer(serializers.Serializer):
@@ -67,12 +70,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         read_only_fields = ["updated_at"]
 
     def get_avatar_url(self, profile) -> str | None:
-        url = storage_service.url(profile.avatar)
-        request = self.context.get("request")
-        # Local storage gives "/media/...": make it a full link. S3 already gives a full one.
-        if url and request and url.startswith("/"):
-            return request.build_absolute_uri(url)
-        return url
+        return storage_service.absolute_url(profile.avatar, self.context.get("request"))
 
 
 class AvatarUploadSerializer(serializers.Serializer):
