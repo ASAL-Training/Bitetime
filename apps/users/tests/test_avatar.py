@@ -21,7 +21,9 @@ def memory_storage(settings):
 
 @pytest.fixture
 def api():
-    user = User.objects.create_user(username="alice", email="alice@example.com", password="x")
+    user = User.objects.create_user(
+        username="chef", email="chef@example.com", password="x", role=User.Role.CHEF
+    )
     client = APIClient()
     client.force_authenticate(user)
     client.user = user
@@ -66,3 +68,16 @@ def test_bad_avatar_is_rejected(api, upload):
     assert response.status_code == 400
     assert "avatar" in response.json()["error"]["details"]
     assert not Profile.objects.filter(user=api.user).exclude(avatar="").exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("role", [User.Role.CUSTOMER, User.Role.WAITER])
+def test_only_chefs_can_upload_an_avatar(role):
+    user = User.objects.create_user(username="u", email="u@example.com", password="x", role=role)
+    client = APIClient()
+    client.force_authenticate(user)
+
+    response = client.put(URL, {"avatar": image()}, format="multipart")
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "permission_denied"
+    assert client.delete(URL).status_code == 403
