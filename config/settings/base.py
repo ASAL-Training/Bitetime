@@ -29,6 +29,7 @@ DJANGO_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
 ]
 
 THIRD_PARTY_APPS = [
@@ -41,6 +42,7 @@ THIRD_PARTY_APPS = [
 LOCAL_APPS = [
     "apps.core",
     "apps.users",
+    "apps.menu",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -91,6 +93,9 @@ AUTH_USER_MODEL = "users.User"
 
 # How long a login token stays valid. After that the client must log in again.
 TOKEN_TTL = timedelta(hours=env.int("TOKEN_TTL_HOURS", default=24))
+
+# Password of the waiter and chef accounts made by `manage.py seed_data` (development only).
+SEED_STAFF_PASSWORD = env("SEED_STAFF_PASSWORD", default="")
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
