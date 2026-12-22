@@ -29,12 +29,12 @@ def place_order(*, customer, table_number, items, notes=""):
     ids = [line["menu_item"].pk for line in items]
     dishes = MenuItem.objects.select_for_update().in_bulk(ids)
 
-    unavailable = sorted(dishes[pk].name for pk in ids if not dishes[pk].is_available)
+    unavailable = [dish for dish in dishes.values() if not dish.is_available]
     if unavailable:
-        raise ItemUnavailable(f"Not available right now: {', '.join(unavailable)}.")
+        raise ItemUnavailable(unavailable)
 
     if not table_is_free(table_number):
-        raise TableOccupied()
+        raise TableOccupied(table_number)
 
     try:
         # Savepoint: if the database constraint fires (two orders at the same moment),
@@ -42,7 +42,7 @@ def place_order(*, customer, table_number, items, notes=""):
         with transaction.atomic():
             order = Order.objects.create(customer=customer, table_number=table_number, notes=notes)
     except IntegrityError as exc:
-        raise TableOccupied() from exc
+        raise TableOccupied(table_number) from exc
 
     OrderItem.objects.bulk_create(
         OrderItem(

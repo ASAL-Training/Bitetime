@@ -39,6 +39,7 @@ def test_table_with_an_active_order_is_taken(alice, bob, pizza):
     error = response.json()["error"]
     assert error["code"] == "table_occupied"
     assert error["message"] == "This table already has an active order."
+    assert error["details"] == {"table_number": 3}
     assert Order.objects.count() == 1
 
 

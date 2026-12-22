@@ -76,6 +76,7 @@ def test_unavailable_dish_rejects_the_whole_order(alice, pizza, soup):
     error = response.json()["error"]
     assert error["code"] == "item_unavailable"
     assert error["message"] == "Not available right now: Soup."
+    assert error["details"] == {"menu_items": [soup.id]}
     assert not Order.objects.exists()
     assert not OrderItem.objects.exists()
 
