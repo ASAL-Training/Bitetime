@@ -47,6 +47,7 @@ LOCAL_APPS = [
     "apps.users",
     "apps.menu",
     "apps.orders",
+    "apps.media",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -160,6 +161,21 @@ if USE_S3:
             "querystring_expire": 3600,
         },
     }
+
+# Large files (videos and PDFs, see apps/media). They always go straight from the browser to
+# this private S3 bucket, also when USE_S3 is False. Same account as above, separate bucket.
+
+LARGE_FILES_S3 = {
+    "bucket_name": env("LARGE_FILES_BUCKET_NAME", default=""),
+    "access_key": env("AWS_ACCESS_KEY_ID", default=""),
+    "secret_key": env("AWS_SECRET_ACCESS_KEY", default=""),
+    "region_name": env("AWS_S3_REGION_NAME", default=""),
+    "endpoint_url": env("AWS_S3_ENDPOINT_URL", default=""),
+    "addressing_style": env("AWS_S3_ADDRESSING_STYLE", default=""),
+}
+
+# How long an upload link works.
+UPLOAD_LINK_TTL = timedelta(minutes=env.int("UPLOAD_LINK_TTL_MINUTES", default=15))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

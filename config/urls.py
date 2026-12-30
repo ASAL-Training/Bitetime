@@ -9,6 +9,7 @@ api_v1 = [
     path("auth/", include("apps.users.urls")),
     path("menu/", include("apps.menu.urls")),
     path("orders/", include("apps.orders.urls")),
+    path("media/", include("apps.media.urls")),
     # Add each app's URLs here
 ]
 
