@@ -18,6 +18,7 @@ class MenuItemForm(forms.ModelForm):
             "price",
             "estimated_prep_minutes",
             "is_available",
+            "station",
             "allergens",
         ]
 
@@ -25,8 +26,8 @@ class MenuItemForm(forms.ModelForm):
 @admin.register(MenuItem)
 class MenuItemAdmin(admin.ModelAdmin):
     form = MenuItemForm
-    list_display = ["name", "price", "estimated_prep_minutes", "is_available"]
-    list_filter = ["is_available"]
+    list_display = ["name", "price", "estimated_prep_minutes", "station", "is_available"]
+    list_filter = ["is_available", "station"]
     list_editable = ["is_available"]
     search_fields = ["name"]
     # The photo is uploaded through the API (PUT /api/v1/menu/{id}/thumbnail/).

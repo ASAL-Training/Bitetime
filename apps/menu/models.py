@@ -19,6 +19,17 @@ class Allergen(models.TextChoices):
     SESAME = "sesame", "Sesame"
 
 
+class Station(models.TextChoices):
+    """The part of the kitchen where a dish is made."""
+
+    GENERAL = "general", "General"
+    OVEN = "oven", "Oven"
+    GRILL = "grill", "Grill"
+    STOVE = "stove", "Stove"
+    COLD = "cold", "Cold dishes"
+    DRINKS = "drinks", "Drinks and desserts"
+
+
 class MenuItem(TimeStampedModel):
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True)
@@ -26,6 +37,8 @@ class MenuItem(TimeStampedModel):
     # Used later to estimate when an order will be ready.
     estimated_prep_minutes = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
     is_available = models.BooleanField(default=True)
+    # Used by `manage.py calculate_kitchen_capacity` to find overloaded stations.
+    station = models.CharField(max_length=10, choices=Station.choices, default=Station.GENERAL)
     # A PostgreSQL list column, e.g. ["gluten", "dairy"]. Empty list = no known allergens.
     allergens = ArrayField(
         models.CharField(max_length=20, choices=Allergen.choices), default=list, blank=True

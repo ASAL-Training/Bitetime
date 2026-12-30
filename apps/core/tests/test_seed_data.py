@@ -21,6 +21,7 @@ def test_seed_creates_menu_and_staff_and_can_run_twice(seed_settings):
 
     assert MenuItem.objects.count() == 10
     assert MenuItem.objects.filter(is_available=True).count() == 10
+    assert MenuItem.objects.get(name="Beef Burger").station == "grill"
     waiter = User.objects.get(username="waiter")
     chef = User.objects.get(username="chef")
     assert waiter.role == User.Role.WAITER

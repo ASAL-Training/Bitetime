@@ -20,18 +20,46 @@ from apps.menu.models import MenuItem
 
 User = get_user_model()
 
-# name, price, prep minutes, allergens, description
+# name, price, prep minutes, station, allergens, description
 MENU = [
-    ("Margherita Pizza", "9.50", 15, ["gluten", "dairy"], "Tomato, mozzarella and basil."),
-    ("Chicken Shawarma Wrap", "7.00", 10, ["gluten", "sesame"], "With garlic sauce and pickles."),
-    ("Falafel Plate", "6.50", 8, ["sesame"], "Six falafel, hummus, salad and bread on the side."),
-    ("Caesar Salad", "6.00", 5, ["dairy", "eggs", "fish"], "Romaine, parmesan, anchovy dressing."),
-    ("Beef Burger", "11.00", 18, ["gluten", "dairy", "sesame"], "With cheddar and fries."),
-    ("Grilled Salmon", "15.00", 20, ["fish"], "With lemon butter and vegetables."),
-    ("Pad Thai", "10.00", 12, ["peanuts", "eggs", "soy", "shellfish"], "Rice noodles, shrimp."),
-    ("Lentil Soup", "4.50", 3, [], "Red lentils and cumin. Vegan."),
-    ("Chocolate Brownie", "4.00", 2, ["gluten", "dairy", "eggs", "nuts"], "Served warm."),
-    ("Fresh Lemonade", "3.00", 2, [], "With mint."),
+    ("Margherita Pizza", "9.50", 15, "oven", ["gluten", "dairy"], "Tomato, mozzarella and basil."),
+    (
+        "Chicken Shawarma Wrap",
+        "7.00",
+        10,
+        "grill",
+        ["gluten", "sesame"],
+        "With garlic sauce and pickles.",
+    ),
+    (
+        "Falafel Plate",
+        "6.50",
+        8,
+        "stove",
+        ["sesame"],
+        "Six falafel, hummus, salad and bread on the side.",
+    ),
+    (
+        "Caesar Salad",
+        "6.00",
+        5,
+        "cold",
+        ["dairy", "eggs", "fish"],
+        "Romaine, parmesan, anchovy dressing.",
+    ),
+    ("Beef Burger", "11.00", 18, "grill", ["gluten", "dairy", "sesame"], "With cheddar and fries."),
+    ("Grilled Salmon", "15.00", 20, "grill", ["fish"], "With lemon butter and vegetables."),
+    (
+        "Pad Thai",
+        "10.00",
+        12,
+        "stove",
+        ["peanuts", "eggs", "soy", "shellfish"],
+        "Rice noodles, shrimp.",
+    ),
+    ("Lentil Soup", "4.50", 3, "stove", [], "Red lentils and cumin. Vegan."),
+    ("Chocolate Brownie", "4.00", 2, "drinks", ["gluten", "dairy", "eggs", "nuts"], "Served warm."),
+    ("Fresh Lemonade", "3.00", 2, "drinks", [], "With mint."),
 ]
 
 STAFF = [
@@ -51,12 +79,13 @@ class Command(BaseCommand):
         if not password:
             raise CommandError("Set SEED_STAFF_PASSWORD in .env first.")
 
-        for name, price, minutes, allergens, description in MENU:
+        for name, price, minutes, station, allergens, description in MENU:
             _, created = MenuItem.objects.update_or_create(
                 name=name,
                 defaults={
                     "price": Decimal(price),
                     "estimated_prep_minutes": minutes,
+                    "station": station,
                     "allergens": allergens,
                     "description": description,
                     "is_available": True,
