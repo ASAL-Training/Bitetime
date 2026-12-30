@@ -156,6 +156,13 @@ def mark_due_orders_ready():
     return moved
 
 
+def archive_served_orders():
+    """The midnight job: archive every served order. Returns how many."""
+    return Order.objects.filter(status=Order.Status.SERVED, archived_at=None).update(
+        archived_at=timezone.now()
+    )
+
+
 @transaction.atomic
 def move_order(order_id, new_status, user):
     """

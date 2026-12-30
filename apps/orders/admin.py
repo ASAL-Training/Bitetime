@@ -16,7 +16,7 @@ class OrderItemInline(admin.TabularInline):
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
     list_display = ["id", "table_number", "customer", "status", "created_at"]
-    list_filter = ["status"]
+    list_filter = ["status", ("archived_at", admin.EmptyFieldListFilter)]
     search_fields = ["customer__username"]
     inlines = [OrderItemInline]
     # Orders are placed and moved through the API, which checks the rules
@@ -30,6 +30,7 @@ class OrderAdmin(admin.ModelAdmin):
         "prep_started_at",
         "ready_at",
         "served_at",
+        "archived_at",
         "created_at",
         "updated_at",
     ]

@@ -33,6 +33,9 @@ class Order(TimeStampedModel):
     served_at = models.DateTimeField(null=True, blank=True)
     # Calculated when the chef starts cooking, see estimate_ready_at() in services.py.
     estimated_ready_at = models.DateTimeField(null=True, blank=True)
+    # Set by the midnight job once the order is served. Archived orders are kept,
+    # but they are left out of the customer's normal list.
+    archived_at = models.DateTimeField(null=True, blank=True)
     # The dishes in the order. The extra data per dish (quantity, price) lives in OrderItem.
     items = models.ManyToManyField(MenuItem, through="OrderItem", related_name="orders")
 
