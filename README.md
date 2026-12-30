@@ -88,6 +88,7 @@ PLACED ──waiter──> QUEUED ──chef──> IN_PREP ──chef──> RE
 - A table can have one active order. It is free again when the order is served.
 - The price of each dish is saved with the order, so later menu changes don't affect it.
 - If one dish is unavailable, the whole order is refused.
+- Each dish can have `special_instructions`, such as "no onions". `notes` is for the whole order.
 
 When the chef starts cooking, the order gets an `estimated_ready_at`:
 

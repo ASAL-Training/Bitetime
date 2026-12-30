@@ -54,7 +54,8 @@ def place_order(*, customer, table_number, items, notes=""):
     """
     Create an order with its dishes, all or nothing.
 
-    items: list of {"menu_item": MenuItem, "quantity": int}, each dish once.
+    items: list of {"menu_item": MenuItem, "quantity": int}, each dish once,
+    with an optional "special_instructions" text.
     Raises TableOccupied or ItemUnavailable; then nothing is saved.
     """
     # Lock the dishes until we finish, so a dish can't be switched off halfway,
@@ -82,6 +83,7 @@ def place_order(*, customer, table_number, items, notes=""):
             order=order,
             menu_item=dishes[line["menu_item"].pk],
             quantity=line["quantity"],
+            special_instructions=line.get("special_instructions", ""),
             unit_price_at_time=dishes[line["menu_item"].pk].price,
         )
         for line in items

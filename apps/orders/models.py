@@ -64,6 +64,8 @@ class OrderItem(models.Model):
     quantity = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
     # Copied from the menu when ordering, so later price changes don't change old orders.
     unit_price_at_time = models.DecimalField(max_digits=8, decimal_places=2)
+    # What the customer asks for on this dish, e.g. "no onions".
+    special_instructions = models.CharField(max_length=255, blank=True)
 
     class Meta:
         constraints = [

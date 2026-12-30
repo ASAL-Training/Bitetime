@@ -7,7 +7,7 @@ class OrderItemInline(admin.TabularInline):
     model = OrderItem
     extra = 0
     can_delete = False
-    readonly_fields = ["menu_item", "quantity", "unit_price_at_time"]
+    readonly_fields = ["menu_item", "quantity", "special_instructions", "unit_price_at_time"]
 
     def has_add_permission(self, request, obj=None):
         return False

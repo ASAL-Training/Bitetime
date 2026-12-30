@@ -38,6 +38,7 @@ def test_customer_places_an_order(alice, pizza, soup):
             "menu_item_id": pizza.id,
             "name": "Pizza",
             "quantity": 2,
+            "special_instructions": "",
             "unit_price_at_time": "9.50",
             "line_total": "19.00",
         },
@@ -45,12 +46,32 @@ def test_customer_places_an_order(alice, pizza, soup):
             "menu_item_id": soup.id,
             "name": "Soup",
             "quantity": 1,
+            "special_instructions": "",
             "unit_price_at_time": "4.25",
             "line_total": "4.25",
         },
     ]
     assert data["total"] == "23.25"
     assert Order.objects.get().customer == alice
+
+
+@pytest.mark.django_db
+def test_each_dish_can_have_special_instructions(alice, chef, pizza, soup):
+    body = order_body(5, (pizza, 1), (soup, 1))
+    body["items"][0]["special_instructions"] = "No onions"
+    response = client_for(alice).post(URL, body, format="json")
+
+    assert response.status_code == 201, response.json()
+    # The chef sees them on the right dish.
+    order = client_for(chef).get(f"{URL}{response.json()['id']}/").json()
+    assert {line["name"]: line["special_instructions"] for line in order["items"]} == {
+        "Pizza": "No onions",
+        "Soup": "",
+    }
+
+    body = order_body(6, (soup, 1))
+    body["items"][0]["special_instructions"] = "x" * 256
+    assert client_for(alice).post(URL, body, format="json").status_code == 400
 
 
 @pytest.mark.django_db

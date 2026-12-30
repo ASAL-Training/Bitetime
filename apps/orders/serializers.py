@@ -15,7 +15,14 @@ class OrderLineSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OrderItem
-        fields = ["menu_item_id", "name", "quantity", "unit_price_at_time", "line_total"]
+        fields = [
+            "menu_item_id",
+            "name",
+            "quantity",
+            "special_instructions",
+            "unit_price_at_time",
+            "line_total",
+        ]
 
 
 class OrderSerializer(serializers.ModelSerializer):
@@ -46,6 +53,9 @@ class OrderSerializer(serializers.ModelSerializer):
 class OrderLineInputSerializer(serializers.Serializer):
     menu_item = serializers.PrimaryKeyRelatedField(queryset=MenuItem.objects.all())
     quantity = serializers.IntegerField(min_value=1, max_value=20)
+    special_instructions = serializers.CharField(
+        max_length=255, required=False, allow_blank=True, help_text='For this dish: "no onions"'
+    )
 
 
 class PlaceOrderSerializer(serializers.Serializer):
