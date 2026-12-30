@@ -10,6 +10,8 @@ from pathlib import Path
 
 import environ
 
+from config.huey import new_connection
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 env = environ.Env()
@@ -37,6 +39,7 @@ THIRD_PARTY_APPS = [
     "rest_framework.authtoken",
     "drf_spectacular",
     "corsheaders",
+    "huey.contrib.djhuey",
 ]
 
 LOCAL_APPS = [
@@ -206,6 +209,29 @@ SPECTACULAR_SETTINGS = {
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 
 
+# Background jobs (Huey). The API saves a job in PostgreSQL and the worker runs it:
+#   python manage.py run_huey
+# The jobs are in the tasks.py file of each app.
+
+HUEY = {
+    "huey_class": "huey.PostgresHuey",
+    "name": "bitetime",
+    "immediate": False,  # use the worker in development too
+    "results": False,  # our jobs return nothing useful, so don't store results
+    "create_tables": False,  # created once with: python manage.py create_huey_tables
+    "connection": {"connection": new_connection},
+    # Threads, because Huey's process workers don't run on Windows.
+    "consumer": {"workers": 2, "worker_type": "thread"},
+}
+
+
+# Emails. By default they are printed in the worker's console instead of being sent.
+# Real sending: EMAIL_URL=smtp+tls://user:password@smtp.example.com:587
+
+globals().update(env.email_url("EMAIL_URL", default="consolemail://"))
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="BiteTime <no-reply@bitetime.local>")
+
+
 # Logging: everything goes to the console as JSON, one object per line.
 # "bitetime.requests" = every request, "bitetime.orders" = orders placed and status changes.
 
@@ -226,5 +252,9 @@ LOGGING = {
         # Our own request log already has these lines; keep only real errors.
         "django.request": {"level": "ERROR"},
         "django.server": {"level": "ERROR"},
+        # The worker: when it starts and stops, and failed jobs. Not every single job.
+        "huey": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "huey.consumer": {"level": LOG_LEVEL},
+        "huey.consumer.Scheduler": {"level": "WARNING"},  # else a line every minute
     },
 }

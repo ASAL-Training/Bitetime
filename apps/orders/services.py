@@ -17,13 +17,22 @@ from apps.users.models import User
 
 from .exceptions import InvalidTransition, ItemUnavailable, TableOccupied
 from .models import Order, OrderItem
+from .notifications import NOTIFY_STATUSES, send_order_email
 
 logger = logging.getLogger("bitetime.orders")
 
 
 def log_event(event, order, user, **data):
-    """Log after the transaction is saved, so an order that was rolled back is never logged."""
-    data = {"order_id": order.pk, "user_id": user.pk, "username": user.get_username(), **data}
+    """
+    Log after the transaction is saved, so an order that was rolled back is never logged.
+    user is None when the timer did it, not a person.
+    """
+    data = {
+        "order_id": order.pk,
+        "user_id": user.pk if user else None,
+        "username": user.get_username() if user else "timer",
+        **data,
+    }
     transaction.on_commit(lambda: logger.info(event, extra={"data": data}))
 
 
@@ -114,10 +123,9 @@ def estimate_ready_at(order, now):
     return now + timedelta(minutes=longest or 0) + kitchen_backlog(now)
 
 
-@transaction.atomic
 def change_status(*, order_id, new_status, user):
     """
-    Move an order one step forward.
+    A staff member moves an order one step forward.
 
     Raises PermissionDenied (wrong role), Http404 (no such order) or
     InvalidTransition (the order is not in the status right before new_status).
@@ -125,7 +133,36 @@ def change_status(*, order_id, new_status, user):
     transition = TRANSITIONS[new_status]
     if user.role != transition.role:
         raise PermissionDenied(f"Only a {User.Role(transition.role).label.lower()} can do this.")
+    return move_order(order_id, new_status, user)
 
+
+def mark_due_orders_ready():
+    """
+    The timer: orders whose estimated time has passed become READY. Returns how many.
+
+    Each order is saved on its own, so a problem with one doesn't undo the others.
+    """
+    due = Order.objects.filter(
+        status=Order.Status.IN_PREP, estimated_ready_at__lte=timezone.now()
+    ).order_by("estimated_ready_at")
+
+    moved = 0
+    for order_id in list(due.values_list("pk", flat=True)):
+        try:
+            move_order(order_id, Order.Status.READY, user=None)
+        except InvalidTransition:
+            continue  # the chef marked it ready a moment before us
+        moved += 1
+    return moved
+
+
+@transaction.atomic
+def move_order(order_id, new_status, user):
+    """
+    The step itself, used by staff (change_status) and by the timer (mark_due_orders_ready).
+    It doesn't check the role. user is None for the timer.
+    """
+    transition = TRANSITIONS[new_status]
     # Lock the order: if two people press the button at the same moment,
     # the second one waits, then sees the new status and gets InvalidTransition.
     order = get_object_or_404(Order.objects.select_for_update(), pk=order_id)
@@ -149,4 +186,8 @@ def change_status(*, order_id, new_status, user):
         from_status=str(transition.from_status),
         to_status=str(new_status),
     )
+    if new_status in NOTIFY_STATUSES:
+        # Only after the change is saved. robust=True: if the job can't be stored, the error
+        # is logged, but the chef still gets a normal answer because the order did move.
+        transaction.on_commit(lambda: send_order_email(order.pk, str(new_status)), robust=True)
     return order

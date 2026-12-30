@@ -5,3 +5,4 @@ drf-spectacular>=0.28,<1.0
 django-cors-headers>=4.4,<5.0
 django-storages[s3]>=1.14,<2.0
 psycopg[binary]>=3.2
+huey[postgres]>=3.5,<4.0
