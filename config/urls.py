@@ -7,6 +7,8 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, Spec
 api_v1 = [
     path("", include("apps.core.urls")),
     path("auth/", include("apps.users.urls")),
+    path("menu/", include("apps.menu.urls")),
+    path("orders/", include("apps.orders.urls")),
     # Add each app's URLs here
 ]
 

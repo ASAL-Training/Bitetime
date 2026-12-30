@@ -6,11 +6,31 @@ from apps.core.models import TimeStampedModel
 
 class User(AbstractUser):
     """
-    Project user model. Starts identical to Django's User, plus a unique email.
-    Add fields here as the project needs them.
+    Project user model: Django's User plus a unique email and a role.
+
+    Customers sign up themselves through the API. Waiters and chefs are staff
+    accounts, created by an admin (Django admin) or by the seed_data command.
     """
 
+    class Role(models.TextChoices):
+        CUSTOMER = "CUSTOMER", "Customer"
+        WAITER = "WAITER", "Waiter"
+        CHEF = "CHEF", "Chef"
+
     email = models.EmailField(unique=True)
+    role = models.CharField(max_length=10, choices=Role.choices, default=Role.CUSTOMER)
+
+    @property
+    def is_customer(self):
+        return self.role == self.Role.CUSTOMER
+
+    @property
+    def is_waiter(self):
+        return self.role == self.Role.WAITER
+
+    @property
+    def is_chef(self):
+        return self.role == self.Role.CHEF
 
     def __str__(self):
         return self.username

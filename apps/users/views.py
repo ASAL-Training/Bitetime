@@ -7,7 +7,9 @@ from rest_framework.response import Response
 
 from services.storage import storage_service
 
+from .authentication import token_is_expired
 from .models import Profile
+from .permissions import IsChef
 from .serializers import (
     AvatarUploadSerializer,
     ChangePasswordSerializer,
@@ -28,7 +30,11 @@ class RegisterView(generics.CreateAPIView):
 
 
 class LoginView(generics.GenericAPIView):
-    """Exchange username + password for a token. Send it as `Authorization: Token <token>`."""
+    """
+    Exchange username + password for a token. Send it as `Authorization: Token <token>`.
+
+    The token expires after TOKEN_TTL (24 hours by default); log in again to get a new one.
+    """
 
     serializer_class = LoginSerializer
     permission_classes = [AllowAny]
@@ -37,7 +43,11 @@ class LoginView(generics.GenericAPIView):
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        token, _ = Token.objects.get_or_create(user=serializer.validated_data["user"])
+        user = serializer.validated_data["user"]
+        token, _ = Token.objects.get_or_create(user=user)
+        if token_is_expired(token):
+            token.delete()
+            token = Token.objects.create(user=user)
         return Response({"token": token.key})
 
 
@@ -90,9 +100,10 @@ class ProfileView(generics.RetrieveUpdateAPIView):
 
 
 class ProfileAvatarView(generics.GenericAPIView):
-    """Upload (PUT, multipart form) or remove (DELETE) the logged-in user's avatar."""
+    """Chefs only: upload (PUT, multipart form) or remove (DELETE) their avatar."""
 
     serializer_class = AvatarUploadSerializer
+    permission_classes = [IsChef]
     parser_classes = [MultiPartParser]
 
     def get_profile(self):

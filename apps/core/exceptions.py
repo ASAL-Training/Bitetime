@@ -13,7 +13,7 @@ Every error response looks like this, whatever went wrong:
 
 - code:    short machine-readable string the frontend can switch on
 - message: human-readable sentence
-- details: field errors for validation errors, otherwise null
+- details: field errors for validation errors, extra facts for a DomainError, otherwise null
 
 Turned on in settings with REST_FRAMEWORK["EXCEPTION_HANDLER"].
 """
@@ -29,6 +29,23 @@ from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
 
 logger = logging.getLogger(__name__)
+
+
+class DomainError(exceptions.APIException):
+    """
+    Base class for broken business rules, e.g. "this table is taken".
+
+    Subclasses set default_code and default_detail. `details` is an optional dict
+    with facts the frontend can use without reading the message.
+    """
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "conflict"
+    default_detail = "This action is not possible right now."
+
+    def __init__(self, message=None, *, details=None):
+        super().__init__(message)
+        self.details = details
 
 
 def error_body(code, message, details=None):
@@ -67,5 +84,6 @@ def custom_exception_handler(exc, context):
         code = getattr(exc, "default_code", "error")
 
     message = response.data.get("detail", str(exc)) if isinstance(response.data, dict) else exc
-    response.data = error_body(code, str(message))
+    details = exc.details if isinstance(exc, DomainError) else None
+    response.data = error_body(code, str(message), details)
     return response

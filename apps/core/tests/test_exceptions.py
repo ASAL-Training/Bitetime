@@ -5,6 +5,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.test import APIClient, APIRequestFactory
 from rest_framework.views import APIView
 
+from apps.core.exceptions import DomainError
+
 factory = APIRequestFactory()
 
 
@@ -73,3 +75,22 @@ def test_unknown_url_returns_json_404():
     response = APIClient().get("/api/v1/does-not-exist/")
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "not_found"
+
+
+def test_domain_error_is_409_with_details():
+    response = call(make_view(DomainError("Kitchen is closed.", details={"opens_at": "10:00"})))
+    assert response.status_code == 409
+    assert response.data["error"] == {
+        "code": "conflict",
+        "message": "Kitchen is closed.",
+        "details": {"opens_at": "10:00"},
+    }
+
+
+def test_domain_error_without_arguments_uses_the_defaults():
+    response = call(make_view(DomainError()))
+    assert response.data["error"] == {
+        "code": "conflict",
+        "message": "This action is not possible right now.",
+        "details": None,
+    }

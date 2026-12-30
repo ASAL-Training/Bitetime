@@ -31,6 +31,13 @@ class StorageService:
         """Public (or signed, on private S3 buckets) URL of the file, or None if there is no key."""
         return self.storage.url(key) if key else None
 
+    def absolute_url(self, key, request=None):
+        """Like url(), but a full link: local storage gives "/media/...", S3 already gives one."""
+        url = self.url(key)
+        if url and request and url.startswith("/"):
+            return request.build_absolute_uri(url)
+        return url
+
     def delete(self, key):
         """Delete the file. Does nothing if there is no key or the file is already gone."""
         if key and self.storage.exists(key):

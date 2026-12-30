@@ -5,6 +5,7 @@ dev.py and prod.py import everything from here and only override what differs.
 Values that change per machine or are secret come from the .env file.
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -28,6 +29,7 @@ DJANGO_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
 ]
 
 THIRD_PARTY_APPS = [
@@ -40,12 +42,15 @@ THIRD_PARTY_APPS = [
 LOCAL_APPS = [
     "apps.core",
     "apps.users",
+    "apps.menu",
+    "apps.orders",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 
 MIDDLEWARE = [
+    "apps.core.middleware.RequestLogMiddleware",  # first, so it times the whole request
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",  # must be above CommonMiddleware
@@ -77,16 +82,25 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 
-# Database: read from DATABASE_URL, e.g. sqlite:///db.sqlite3 or postgres://user:pass@host:5432/name
+# Database: PostgreSQL, read from DATABASE_URL, e.g. postgres://user:pass@host:5432/name
 
 DATABASES = {
-    "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
+    "default": env.db("DATABASE_URL"),
 }
 
 
 # Custom user model. Set from day one: changing it later is very painful.
 
 AUTH_USER_MODEL = "users.User"
+
+# How long a login token stays valid. After that the client must log in again.
+TOKEN_TTL = timedelta(hours=env.int("TOKEN_TTL_HOURS", default=24))
+
+# Tables in the restaurant are numbered 1 to TABLE_COUNT.
+TABLE_COUNT = env.int("TABLE_COUNT", default=20)
+
+# Password of the waiter and chef accounts made by `manage.py seed_data` (development only).
+SEED_STAFF_PASSWORD = env("SEED_STAFF_PASSWORD", default="")
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -151,7 +165,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.TokenAuthentication",
+        # DRF's token login, plus an expiry check (TOKEN_TTL below)
+        "apps.users.authentication.ExpiringTokenAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
@@ -191,7 +206,8 @@ SPECTACULAR_SETTINGS = {
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 
 
-# Logging: everything goes to the console (the server or container collects it).
+# Logging: everything goes to the console as JSON, one object per line.
+# "bitetime.requests" = every request, "bitetime.orders" = orders placed and status changes.
 
 LOG_LEVEL = env("LOG_LEVEL", default="INFO")
 
@@ -199,13 +215,16 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {
-        "simple": {"format": "{asctime} {levelname} {name}: {message}", "style": "{"},
+        "json": {"()": "apps.core.log_format.JsonFormatter"},
     },
     "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "simple"},
+        "console": {"class": "logging.StreamHandler", "formatter": "json"},
     },
     "root": {"handlers": ["console"], "level": LOG_LEVEL},
     "loggers": {
         "django": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
+        # Our own request log already has these lines; keep only real errors.
+        "django.request": {"level": "ERROR"},
+        "django.server": {"level": "ERROR"},
     },
 }
